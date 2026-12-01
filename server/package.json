@@ -1,0 +1,16 @@
+{
+  "name": "fungift-server",
+  "version": "1.0.0",
+  "description": "FunGift Kenya - Structured Node.js MVCS Backend serving the Bootstrap 5 Frontend",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "multer": "^2.0.0",
+    "mysql2": "^3.14.0"
+  }
+}
