@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - FurahaBox Kenya</title>
+    <link rel="icon" type="image/x-icon" href="assets/img/logo/favicon.png">
+    <link rel="stylesheet" href="assets/css/bootstrap.min.css">
+    <link rel="stylesheet" href="assets/css/all-fontawesome.min.css">
+    <link rel="stylesheet" href="assets/css/style.css">
+    <style>
+        body { background: #f6f7fb; }
+        .admin-shell { display: flex; min-height: 100vh; }
+        .admin-sidebar {
+            width: 270px;
+            flex-shrink: 0;
+            background: var(--color-dark);
+            color: #fff;
+            display: flex;
+            flex-direction: column;
+            position: sticky;
+            top: 0;
+            height: 100vh;
+            overflow-y: auto;
+            z-index: 1040;
+            transition: transform .25s ease;
+        }
+        .admin-sidebar-brand {
+            padding: 22px 22px 16px;
+            border-bottom: 1px solid rgba(255,255,255,0.09);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .admin-sidebar-brand img { width: 132px; }
+        .admin-nav-group {
+            padding: 14px 18px 4px;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            color: rgba(255,255,255,0.45);
+        }
+        .admin-sidebar-nav { list-style: none; padding: 0 12px; margin: 0; }
+        .admin-sidebar-nav li { margin-bottom: 4px; }
+        .admin-sidebar-nav a {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 14px;
+            border-radius: 10px;
+            color: rgba(255,255,255,0.8);
+            font-size: 14px;
+            font-weight: 500;
+            text-decoration: none;
+            transition: var(--transition2);
+        }
+        .admin-sidebar-nav a .nav-left { display: flex; align-items: center; gap: 11px; }
+        .admin-sidebar-nav a i { width: 18px; text-align: center; font-size: 15px; }
+        .admin-sidebar-nav a:hover { background: rgba(255,255,255,0.08); color: #fff; }
+        .admin-sidebar-nav a.active {
+            background: linear-gradient(135deg, var(--theme-color), var(--theme-color2));
+            color: #fff;
+            box-shadow: 0 6px 18px rgba(248, 128, 0, 0.28);
+        }
+        .admin-sidebar-footer {
+            margin-top: auto;
+            padding: 16px 14px;
+            border-top: 1px solid rgba(255,255,255,0.09);
+        }
+        .admin-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+        .admin-topbar {
+            background: #fff;
+            border-bottom: 1px solid var(--border-info-color);
+            padding: 14px 28px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: sticky;
+            top: 0;
+            z-index: 1020;
+        }
+        .admin-content { padding: 26px 28px; flex: 1; }
+        .admin-card {
+            background: #fff;
+            border-radius: 16px;
+            padding: 22px;
+            border: 1px solid var(--border-info-color);
+            box-shadow: 0 4px 20px rgba(22, 14, 75, 0.04);
+        }
+        .admin-kpi {
+            background: #fff;
+            border-radius: 14px;
+            padding: 20px;
+            border: 1px solid var(--border-info-color);
+            box-shadow: 0 4px 18px rgba(22, 14, 75, 0.04);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            height: 100%;
+        }
+        .admin-kpi-icon {
+            width: 50px; height: 50px; border-radius: 12px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 20px; color: #fff; background: var(--theme-color);
+        }
+        .admin-kpi-icon.purple { background: var(--theme-color2); }
+        .admin-kpi-icon.navy { background: var(--color-dark); }
+        .admin-kpi-icon.teal { background: var(--color-green); }
+        .admin-dropzone {
+            border: 2px dashed rgba(248, 128, 0, 0.45);
+            background: var(--theme-color-light);
+            border-radius: 14px;
+            padding: 24px;
+            text-align: center;
+            cursor: pointer;
+            transition: var(--transition2);
+        }
+        .admin-dropzone:hover, .admin-dropzone.dragover { border-color: var(--theme-color); background: #ffe4c4; }
+        .admin-preview-img { max-height: 170px; object-fit: contain; border-radius: 10px; background: #fff; padding: 6px; }
+        .admin-thumb { width: 52px; height: 52px; object-fit: contain; background: var(--theme-color-light); border-radius: 10px; padding: 4px; }
+        .source-pill { font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 50px; text-transform: capitalize; }
+        .source-pill.curated { background: #f3e8ff; color: #5d0068; }
+        .source-pill.admin { background: #fff4e6; color: #d96b00; }
+        .source-pill.vendor { background: #e0fbf8; color: #0b7a75; }
+        @media (max-width: 991px) {
+            .admin-sidebar { position: fixed; left: 0; top: 0; transform: translateX(-100%); }
+            .admin-sidebar.open { transform: translateX(0); }
+            .admin-content { padding: 18px 16px; }
+            .admin-topbar { padding: 12px 16px; }
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Shared Login Redirect Guard -->
+    <section id="admin-login-section" class="min-vh-100 d-flex align-items-center justify-content-center py-5" style="background:linear-gradient(135deg,#160E4B 0%,#2b1768 100%);">
+        <div class="container">
+            <div class="row justify-content-center">
+                <div class="col-md-6 col-lg-5">
+                    <div class="p-4 p-md-5 rounded-4 shadow-lg bg-white text-center">
+                        <img src="assets/img/logo/logo.png" alt="FurahaBox" style="max-width:165px;" class="mb-3">
+                        <h4 class="mb-2">Admin Sign-In Required</h4>
+                        <p class="text-muted mb-4">Sign in on the shared FurahaBox login page with your admin credentials to access the console.</p>
+                        <div class="d-grid gap-2">
+                            <a href="login.html" class="theme-btn justify-content-center"><i class="far fa-sign-in me-2"></i> Go to Shared Login</a>
+                            <a href="index.html" class="btn btn-outline-secondary btn-sm">Return to Storefront</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Authenticated Sidebar Dashboard Shell -->
+    <div id="admin-dashboard-section" class="admin-shell d-none">
+        <aside class="admin-sidebar" id="admin-sidebar">
+            <div class="admin-sidebar-brand">
+                <a href="index.html" class="d-flex align-items-center text-decoration-none">
+                    <img src="assets/img/logo/logo-light.png" alt="FurahaBox">
+                </a>
+                <button type="button" class="btn btn-sm btn-outline-light d-lg-none" id="sidebar-close-btn">
+                    <i class="far fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="admin-nav-group">Overview</div>
+            <ul class="admin-sidebar-nav" id="admin-nav-tabs">
+                <li>
+                    <a href="#tab-overview" class="active" data-tab="tab-overview" data-title="Overview &amp; Analytics">
+                        <span class="nav-left"><i class="far fa-gauge-high"></i> Dashboard</span>
+                    </a>
+                </li>
+
+                <div class="admin-nav-group">Catalog &amp; Sourcing</div>
+                <li>
+                    <a href="#tab-upload" data-tab="tab-upload" data-title="Upload New Gift">
+                        <span class="nav-left"><i class="far fa-cloud-arrow-up"></i> Upload Product</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="#tab-products" data-tab="tab-products" data-title="All Gifts &amp; Inventory">
+                        <span class="nav-left"><i class="far fa-gifts"></i> All Products</span>
+                        <span class="badge bg-light text-dark rounded-pill" id="badge-products">0</span>
+                    </a>
+                </li>
+
+                <div class="admin-nav-group">Partners &amp; Virtual</div>
+                <li>
+                    <a href="#tab-vendors" data-tab="tab-vendors" data-title="Approved Vendors &amp; Retail Partners">
+                        <span class="nav-left"><i class="far fa-store"></i> Vendors &amp; Stores</span>
+                        <span class="badge bg-warning text-dark rounded-pill" id="badge-vendors">0</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="#tab-vouchers" data-tab="tab-vouchers" data-title="Virtual Gifts &amp; Store Vouchers">
+                        <span class="nav-left"><i class="far fa-ticket"></i> Virtual Vouchers</span>
+                        <span class="badge bg-info text-dark rounded-pill" id="badge-vouchers">0</span>
+                    </a>
+                </li>
+
+                <div class="admin-nav-group">Fulfillment &amp; B2B</div>
+                <li>
+                    <a href="#tab-orders" data-tab="tab-orders" data-title="Sorting &amp; Delivery Queue">
+                        <span class="nav-left"><i class="far fa-truck-fast"></i> Orders &amp; Delivery</span>
+                        <span class="badge bg-danger rounded-pill" id="badge-orders">0</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="#tab-corporate" data-tab="tab-corporate" data-title="Corporate Gifting Requests">
+                        <span class="nav-left"><i class="far fa-building"></i> Corporate Gifting</span>
+                        <span class="badge bg-secondary rounded-pill" id="badge-corporate">0</span>
+                    </a>
+                </li>
+
+                <div class="admin-nav-group">Communications</div>
+                <li>
+                    <a href="#tab-messages" data-tab="tab-messages" data-title="Inbox &amp; Subscribers">
+                        <span class="nav-left"><i class="far fa-envelope"></i> Inbox &amp; Subscribers</span>
+                    </a>
+                </li>
+            </ul>
+
+            <div class="admin-sidebar-footer d-grid gap-2">
+                <a href="index.html" target="_blank" class="btn btn-sm btn-outline-light">
+                    <i class="far fa-external-link me-1"></i> View Storefront
+                </a>
+                <button type="button" class="btn btn-sm btn-danger" id="admin-logout-btn">
+                    <i class="far fa-sign-out me-1"></i> Sign Out
+                </button>
+            </div>
+        </aside>
+
+        <div class="admin-main">
+            <header class="admin-topbar">
+                <div class="d-flex align-items-center gap-3">
+                    <button type="button" class="btn btn-outline-dark btn-sm d-lg-none" id="sidebar-open-btn">
+                        <i class="far fa-bars"></i>
+                    </button>
+                    <div>
+                        <h5 class="mb-0 fw-bold" id="admin-page-title">Overview &amp; Analytics</h5>
+                        <small class="text-muted">FurahaBox Kenya — Physical, Virtual &amp; Corporate Platform</small>
+                    </div>
+                </div>
+                <div class="d-flex align-items-center gap-3">
+                    <span class="badge rounded-pill text-bg-light border px-3 py-2">
+                        <i class="fas fa-circle text-success me-1" style="font-size:8px;"></i> Live Sync Active
+                    </span>
+                    <span class="fw-semibold small text-dark"><i class="far fa-user-shield me-1" style="color:var(--theme-color)"></i> <span id="admin-username-label">admin</span></span>
+                </div>
+            </header>
+
+            <main class="admin-content">
+                <!-- TAB 0: Overview & Analytics -->
+                <div class="admin-tab-pane" id="tab-overview">
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-6 col-xl-3">
+                            <div class="admin-kpi">
+                                <div>
+                                    <p class="text-muted small mb-1">Catalog Gifts</p>
+                                    <h3 class="mb-0" id="stat-products">0</h3>
+                                    <small class="text-muted"><span id="stat-split">0 Physical · 0 Virtual</span></small>
+                                </div>
+                                <div class="admin-kpi-icon"><i class="far fa-gift"></i></div>
+                            </div>
+                        </div>
+                        <div class="col-md-6 col-xl-3">
+                            <div class="admin-kpi">
+                                <div>
+                                    <p class="text-muted small mb-1">Partner Vendors</p>
+                                    <h3 class="mb-0" id="stat-vendors">0</h3>
+                                    <small class="text-muted"><span id="stat-vendors-pending">0 pending approval</span></small>
+                                </div>
+                                <div class="admin-kpi-icon purple"><i class="far fa-store"></i></div>
+                            </div>
+                        </div>
+                        <div class="col-md-6 col-xl-3">
+                            <div class="admin-kpi">
+                                <div>
+                                    <p class="text-muted small mb-1">Orders &amp; Vouchers</p>
+                                    <h3 class="mb-0" id="stat-orders">0</h3>
+                                    <small class="text-muted"><span id="stat-vouchers">0 active vouchers</span></small>
+                                </div>
+                                <div class="admin-kpi-icon navy"><i class="far fa-truck-fast"></i></div>
+                            </div>
+                        </div>
+                        <div class="col-md-6 col-xl-3">
+                            <div class="admin-kpi">
+                                <div>
+                                    <p class="text-muted small mb-1">Total Revenue</p>
+                                    <h3 class="mb-0" id="stat-revenue">KSh 0</h3>
+                                    <small class="text-muted"><span id="stat-corporate">0 corporate leads</span></small>
+                                </div>
+                                <div class="admin-kpi-icon teal"><i class="far fa-money-bill-wave"></i></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row g-4">
+                        <div class="col-lg-7">
+                            <div class="admin-card h-100">
+                                <div class="d-flex justify-content-between align-items-center mb-3">
+                                    <h5 class="mb-0 fw-bold">Platform Sourcing Breakdown</h5>
+                                    <button type="button" class="theme-btn btn-sm js-switch-tab" data-target="tab-upload">
+                                        <i class="far fa-plus"></i> Upload Gift
+                                    </button>
+                                </div>
+                                <div class="row g-3">
+                                    <div class="col-md-4">
+                                        <div class="p-3 rounded-3 border bg-light">
+                                            <span class="source-pill curated mb-2 d-inline-block">Curated</span>
+                                            <h4 class="mb-1" id="src-curated-cnt">0</h4>
+                                            <small class="text-muted">Hand-picked selections</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <div class="p-3 rounded-3 border bg-light">
+                                            <span class="source-pill admin mb-2 d-inline-block">Admin Uploads</span>
+                                            <h4 class="mb-1" id="src-admin-cnt">0</h4>
+                                            <small class="text-muted">Direct team uploads</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <div class="p-3 rounded-3 border bg-light">
+                                            <span class="source-pill vendor mb-2 d-inline-block">Approved Vendors</span>
+                                            <h4 class="mb-1" id="src-vendor-cnt">0</h4>
+                                            <small class="text-muted">Partner listed gifts</small>
+                                        </div>
+                                    </div>
+                                </div>
+                                <hr class="my-4">
+                                <h6 class="fw-bold mb-2">Quick Actions</h6>
+                                <div class="d-flex flex-wrap gap-2">
+                                    <button type="button" class="btn btn-outline-dark btn-sm js-switch-tab" data-target="tab-vendors"><i class="far fa-check-circle me-1"></i> Review Vendors</button>
+                                    <button type="button" class="btn btn-outline-dark btn-sm js-switch-tab" data-target="tab-vouchers"><i class="far fa-ticket me-1"></i> Issue Virtual Voucher</button>
+                                    <button type="button" class="btn btn-outline-dark btn-sm js-switch-tab" data-target="tab-orders"><i class="far fa-box me-1"></i> Manage Sorting &amp; Delivery</button>
+                                    <button type="button" class="btn btn-outline-dark btn-sm js-switch-tab" data-target="tab-corporate"><i class="far fa-building me-1"></i> Corporate Inquiries</button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-lg-5">
+                            <div class="admin-card h-100">
+                                <h5 class="mb-3 fw-bold">Latest Orders</h5>
+                                <div id="overview-recent-orders" class="small text-muted">Loading...</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TAB 1: Upload Product -->
+                <div class="admin-card admin-tab-pane d-none" id="tab-upload">
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <h4 class="mb-0 fw-bold">Upload New Gift Product</h4>
+                        <span class="text-muted small">Images saved to <code>/uploads/products/</code></span>
+                    </div>
+                    <div id="upload-alert" class="alert d-none"></div>
+                    <form id="product-upload-form" enctype="multipart/form-data">
+                        <div class="row g-3">
+                            <div class="col-md-8">
+                                <div class="row g-3">
+                                    <div class="col-md-8">
+                                        <label class="form-label fw-semibold">Product Title *</label>
+                                        <input type="text" name="title" class="form-control" placeholder="e.g. Nairobi Luxury Gift Box" required>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label fw-semibold">SKU</label>
+                                        <input type="text" name="sku" class="form-control" placeholder="Auto if empty">
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label fw-semibold">Gift Type *</label>
+                                        <select name="gift_type" class="form-select">
+                                            <option value="physical">Physical Gift (Sorted &amp; Delivered)</option>
+                                            <option value="virtual">Virtual Gift (Store Redeemable)</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label fw-semibold">Source *</label>
+                                        <select name="source_type" id="upload-source-type" class="form-select">
+                                            <option value="admin">Admin Upload</option>
+                                            <option value="curated">Curated Selection</option>
+                                            <option value="vendor">Approved Vendor</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label fw-semibold">Partner Vendor</label>
+                                        <select name="vendor_id" id="upload-vendor-select" class="form-select">
+                                            <option value="">FurahaBox Direct</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-semibold">Category *</label>
+                                        <select name="category" class="form-select" required>
+                                            <option value="Gifts Box">Gifts Box</option>
+                                            <option value="Home & Living">Home &amp; Living</option>
+                                            <option value="Jewelry & Accessories">Jewelry &amp; Accessories</option>
+                                            <option value="Occasion Gifts">Occasion Gifts</option>
+                                            <option value="Personalised Gifts">Personalised Gifts</option>
+                                            <option value="Garment Care">Garment Care</option>
+                                            <option value="Office & Stationery">Office &amp; Stationery</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-semibold">Brand</label>
+                                        <input type="text" name="brand" class="form-control" value="FurahaBox">
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label fw-semibold">Price (KSh) *</label>
+                                        <input type="number" step="0.01" min="0" name="price" class="form-control" placeholder="4500" required>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label fw-semibold">Old Price (KSh)</label>
+                                        <input type="number" step="0.01" min="0" name="old_price" class="form-control" placeholder="Optional">
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label fw-semibold">Stock Quantity *</label>
+                                        <input type="number" min="0" name="stock" class="form-control" value="25" required>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label fw-semibold">Badge</label>
+                                        <select name="badge" class="form-select">
+                                            <option value="new">New</option>
+                                            <option value="hot">Hot</option>
+                                            <option value="discount">Discount (% Off)</option>
+                                            <option value="out">Out Of Stock</option>
+                                            <option value="">None</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label fw-semibold">Custom Badge Label</label>
+                                        <input type="text" name="badge_label" class="form-control" placeholder="Auto if blank">
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label fw-semibold">Rating (1-5)</label>
+                                        <input type="number" step="0.1" min="1" max="5" name="rating" class="form-control" value="4.8">
+                                    </div>
+                                    <div class="col-12">
+                                        <label class="form-label fw-semibold">Storefront Sections</label>
+                                        <div class="d-flex flex-wrap gap-3">
+                                            <div class="form-check"><input class="form-check-input js-sec-cb" type="checkbox" value="trending" id="sec-trending" checked><label class="form-check-label" for="sec-trending">Trending</label></div>
+                                            <div class="form-check"><input class="form-check-input js-sec-cb" type="checkbox" value="popular" id="sec-popular" checked><label class="form-check-label" for="sec-popular">Popular</label></div>
+                                            <div class="form-check"><input class="form-check-input js-sec-cb" type="checkbox" value="deal" id="sec-deal"><label class="form-check-label" for="sec-deal">Deal of the Day</label></div>
+                                        </div>
+                                    </div>
+                                    <div class="col-12">
+                                        <label class="form-label fw-semibold">Description</label>
+                                        <textarea name="description" rows="3" class="form-control" placeholder="Describe gift contents, packaging, or store redemption info..."></textarea>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label fw-semibold">Primary Image *</label>
+                                <div class="admin-dropzone mb-3" id="main-dropzone">
+                                    <input type="file" name="image" id="main-image-input" accept="image/*" class="d-none">
+                                    <div id="main-preview-wrap">
+                                        <i class="far fa-cloud-arrow-up fa-2x mb-2" style="color:var(--theme-color)"></i>
+                                        <p class="mb-1 fw-semibold">Click or drop image here</p>
+                                        <small class="text-muted">PNG, JPG, WEBP up to 5MB</small>
+                                    </div>
+                                </div>
+                                <label class="form-label fw-semibold">Extra Gallery Images</label>
+                                <input type="file" name="gallery" id="gallery-input" accept="image/*" multiple class="form-control mb-2">
+                                <div id="gallery-preview" class="d-flex flex-wrap gap-2"></div>
+                            </div>
+                            <div class="col-12 mt-3">
+                                <button type="submit" class="theme-btn" id="upload-submit-btn">
+                                    <i class="far fa-plus-circle me-2"></i> Publish Gift to Store
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- TAB 2: All Products -->
+                <div class="admin-card admin-tab-pane d-none" id="tab-products">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+                        <div class="d-flex flex-wrap gap-2 align-items-center">
+                            <h5 class="mb-0 fw-bold me-2">Catalog</h5>
+                            <select id="admin-filter-source" class="form-select form-select-sm" style="width:auto;">
+                                <option value="">All Sources</option>
+                                <option value="curated">Curated</option>
+                                <option value="admin">Admin Uploads</option>
+                                <option value="vendor">Approved Vendors</option>
+                            </select>
+                            <select id="admin-filter-type" class="form-select form-select-sm" style="width:auto;">
+                                <option value="">Physical &amp; Virtual</option>
+                                <option value="physical">Physical Only</option>
+                                <option value="virtual">Virtual Only</option>
+                            </select>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <input type="search" id="admin-product-search" class="form-control form-control-sm" placeholder="Search title or SKU...">
+                            <button type="button" class="theme-btn btn-sm js-switch-tab" data-target="tab-upload"><i class="far fa-plus"></i> Add</button>
+                        </div>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table align-middle">
+                            <thead>
+                                <tr>
+                                    <th>Image</th>
+                                    <th>Product</th>
+                                    <th>Type / Source</th>
+                                    <th>Price</th>
+                                    <th>Stock</th>
+                                    <th class="text-end">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="admin-products-tbody"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- TAB 3: Approved Vendors & Retail Partners -->
+                <div class="admin-card admin-tab-pane d-none" id="tab-vendors">
+                    <div class="row g-4">
+                        <div class="col-lg-4">
+                            <h5 class="fw-bold mb-3">Add Partner / Vendor</h5>
+                            <form id="vendor-create-form">
+                                <div class="mb-2"><label class="form-label small fw-semibold">Store / Vendor Name *</label><input type="text" name="name" class="form-control form-control-sm" required></div>
+                                <div class="mb-2"><label class="form-label small fw-semibold">Category</label><input type="text" name="category" class="form-control form-control-sm" value="Retail Partner"></div>
+                                <div class="mb-2"><label class="form-label small fw-semibold">Location</label><input type="text" name="location" class="form-control form-control-sm" value="Nairobi, Kenya"></div>
+                                <div class="mb-2"><label class="form-label small fw-semibold">Email</label><input type="email" name="contact_email" class="form-control form-control-sm"></div>
+                                <div class="mb-2"><label class="form-label small fw-semibold">Phone</label><input type="text" name="phone" class="form-control form-control-sm"></div>
+                                <div class="mb-2">
+                                    <label class="form-label small fw-semibold">Partnership Side</label>
+                                    <select name="store_type" class="form-select form-select-sm">
+                                        <option value="both">Physical &amp; Virtual Partner</option>
+                                        <option value="physical">Physical Vendor</option>
+                                        <option value="virtual_partner">Virtual Store Redemption</option>
+                                    </select>
+                                </div>
+                                <div class="mb-3"><label class="form-label small fw-semibold">Notes</label><textarea name="description" rows="2" class="form-control form-control-sm"></textarea></div>
+                                <button type="submit" class="theme-btn btn-sm w-100 justify-content-center">Add Approved Vendor</button>
+                            </form>
+                        </div>
+                        <div class="col-lg-8">
+                            <h5 class="fw-bold mb-3">Vendors &amp; Retail Partners</h5>
+                            <div class="table-responsive">
+                                <table class="table align-middle">
+                                    <thead>
+                                        <tr><th>Partner</th><th>Side</th><th>Location</th><th>Status</th><th class="text-end">Action</th></tr>
+                                    </thead>
+                                    <tbody id="admin-vendors-tbody"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TAB 4: Virtual Gifts & Vouchers -->
+                <div class="admin-card admin-tab-pane d-none" id="tab-vouchers">
+                    <div class="row g-4">
+                        <div class="col-lg-4">
+                            <h5 class="fw-bold mb-3">Issue Virtual Gift Voucher</h5>
+                            <form id="voucher-create-form">
+                                <div class="mb-2"><label class="form-label small fw-semibold">Gift Title</label><input type="text" name="title" class="form-control form-control-sm" value="FurahaBox Virtual Store Pass"></div>
+                                <div class="mb-2"><label class="form-label small fw-semibold">Amount (KSh) *</label><input type="number" name="amount" class="form-control form-control-sm" value="5000" min="100" required></div>
+                                <div class="mb-2"><label class="form-label small fw-semibold">Sender Name *</label><input type="text" name="sender_name" class="form-control form-control-sm" required></div>
+                                <div class="mb-2"><label class="form-label small fw-semibold">Recipient Name *</label><input type="text" name="recipient_name" class="form-control form-control-sm" required></div>
+                                <div class="mb-2"><label class="form-label small fw-semibold">Recipient Email *</label><input type="email" name="recipient_email" class="form-control form-control-sm" required></div>
+                                <div class="mb-2"><label class="form-label small fw-semibold">Partner Store</label><input type="text" name="partner_store" class="form-control form-control-sm" value="Any Listed Partner Store"></div>
+                                <div class="mb-3"><label class="form-label small fw-semibold">Personal Message</label><textarea name="message" rows="2" class="form-control form-control-sm"></textarea></div>
+                                <button type="submit" class="theme-btn btn-sm w-100 justify-content-center">Generate Virtual Code</button>
+                            </form>
+                        </div>
+                        <div class="col-lg-8">
+                            <h5 class="fw-bold mb-3">Issued Virtual Vouchers</h5>
+                            <div class="table-responsive">
+                                <table class="table align-middle">
+                                    <thead><tr><th>Code</th><th>Recipient</th><th>Amount</th><th>Store</th><th>Status</th><th class="text-end">Action</th></tr></thead>
+                                    <tbody id="admin-vouchers-tbody"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TAB 5: Orders & Delivery -->
+                <div class="admin-card admin-tab-pane d-none" id="tab-orders">
+                    <h5 class="fw-bold mb-3">Sorting &amp; Delivery Queue</h5>
+                    <div class="table-responsive">
+                        <table class="table align-middle">
+                            <thead>
+                                <tr><th>Order #</th><th>Customer &amp; Recipient</th><th>Items</th><th>Total</th><th>Mode / Pay</th><th>Fulfillment Status</th></tr>
+                            </thead>
+                            <tbody id="admin-orders-tbody"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- TAB 6: Corporate Gifting -->
+                <div class="admin-card admin-tab-pane d-none" id="tab-corporate">
+                    <h5 class="fw-bold mb-3">Corporate Gifting Inquiries</h5>
+                    <div class="table-responsive">
+                        <table class="table align-middle">
+                            <thead>
+                                <tr><th>Company</th><th>Contact</th><th>Side</th><th>Recipients &amp; Budget</th><th>Notes</th><th>Status</th></tr>
+                            </thead>
+                            <tbody id="admin-corporate-tbody"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- TAB 7: Inbox & Subscribers -->
+                <div class="admin-card admin-tab-pane d-none" id="tab-messages">
+                    <h5 class="fw-bold mb-3">Contact Messages</h5>
+                    <div id="admin-messages-list" class="mb-4"></div>
+                    <h5 class="fw-bold mb-3">Newsletter Subscribers</h5>
+                    <div id="admin-subscribers-list" class="d-flex flex-wrap gap-2"></div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Edit Product Modal -->
+    <div class="modal fade" id="editProductModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Edit Product</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form id="edit-product-form" enctype="multipart/form-data">
+                    <div class="modal-body">
+                        <input type="hidden" id="edit-id">
+                        <div class="row g-3">
+                            <div class="col-md-8"><label class="form-label">Title</label><input type="text" name="title" id="edit-title" class="form-control" required></div>
+                            <div class="col-md-4"><label class="form-label">SKU</label><input type="text" name="sku" id="edit-sku" class="form-control" required></div>
+                            <div class="col-md-4">
+                                <label class="form-label">Gift Type</label>
+                                <select name="gift_type" id="edit-gift-type" class="form-select">
+                                    <option value="physical">Physical</option>
+                                    <option value="virtual">Virtual</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Source</label>
+                                <select name="source_type" id="edit-source-type" class="form-select">
+                                    <option value="curated">Curated</option>
+                                    <option value="admin">Admin Upload</option>
+                                    <option value="vendor">Approved Vendor</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Category</label>
+                                <select name="category" id="edit-category" class="form-select">
+                                    <option value="Gifts Box">Gifts Box</option>
+                                    <option value="Home & Living">Home &amp; Living</option>
+                                    <option value="Jewelry & Accessories">Jewelry &amp; Accessories</option>
+                                    <option value="Occasion Gifts">Occasion Gifts</option>
+                                    <option value="Personalised Gifts">Personalised Gifts</option>
+                                    <option value="Garment Care">Garment Care</option>
+                                    <option value="Office & Stationery">Office &amp; Stationery</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4"><label class="form-label">Brand</label><input type="text" name="brand" id="edit-brand" class="form-control"></div>
+                            <div class="col-md-4"><label class="form-label">Price (KSh)</label><input type="number" step="0.01" name="price" id="edit-price" class="form-control" required></div>
+                            <div class="col-md-4"><label class="form-label">Old Price (KSh)</label><input type="number" step="0.01" name="old_price" id="edit-old-price" class="form-control"></div>
+                            <div class="col-md-4"><label class="form-label">Stock</label><input type="number" name="stock" id="edit-stock" class="form-control" required></div>
+                            <div class="col-md-4">
+                                <label class="form-label">Badge</label>
+                                <select name="badge" id="edit-badge" class="form-select">
+                                    <option value="">None</option><option value="new">New</option><option value="hot">Hot</option><option value="discount">Discount</option><option value="out">Out Of Stock</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4"><label class="form-label">Replace Image</label><input type="file" name="image" id="edit-image" accept="image/*" class="form-control"></div>
+                            <div class="col-12"><label class="form-label">Description</label><textarea name="description" id="edit-description" rows="3" class="form-control"></textarea></div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="theme-btn">Save Changes</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script src="assets/js/jquery-3.7.1.min.js"></script>
+    <script src="assets/js/bootstrap.bundle.min.js"></script>
+    <script src="assets/js/admin.js"></script>
+</body>
+
+</html>

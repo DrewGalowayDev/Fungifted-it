@@ -50,7 +50,7 @@ async function registerUser({ name, email, password, phone = '', address = '', c
   if (!password || String(password).length < 6) {
     throw new Error('Password must be at least 6 characters.');
   }
-  if (cleanEmail === 'admin@furahabox.co.ke' || cleanEmail === 'admin@fungift.co.ke' || cleanName.toLowerCase() === env.admin.username.toLowerCase()) {
+  if (cleanEmail === 'admin@furahabox.com' || cleanEmail === 'admin@furahabox.co.ke' || cleanEmail === 'admin@fungift.co.ke' || cleanName.toLowerCase() === env.admin.username.toLowerCase()) {
     throw new Error('Reserved account identifier.');
   }
 
@@ -80,6 +80,7 @@ async function loginUser({ identifier, email, username, password }) {
   // Shared login supports FurahaBox admin credentials as well as customer accounts
   const adminMatches =
     cleanIdent === env.admin.username.toLowerCase() ||
+    cleanIdent === 'admin@furahabox.com' ||
     cleanIdent === 'admin@furahabox.co.ke' ||
     cleanIdent === 'admin@fungift.co.ke';
 
