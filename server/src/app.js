@@ -47,11 +47,28 @@ app.use('/api', async (_req, _res, next) => {
 // API Routes
 app.use('/api', apiRoutes);
 
-// Uploaded Media
-app.use('/uploads', express.static(env.paths.uploadsDir, { maxAge: '1d' }));
+// Uploaded Media (cache 30 days at Hostinger hCDN edge + browser)
+app.use('/uploads', express.static(env.paths.uploadsDir, {
+  maxAge: '30d',
+  setHeaders: (res) => {
+    res.setHeader('Cache-Control', 'public, max-age=2592000');
+  }
+}));
 
 // Retained HTML & Bootstrap Frontend served on the same port
-app.use(express.static(env.paths.frontendDir, { index: 'index.html', extensions: ['html'] }));
+// Cache CSS/JS/fonts/images for 7 days at Hostinger hCDN edge; keep HTML uncached
+app.use(express.static(env.paths.frontendDir, {
+  index: 'index.html',
+  extensions: ['html'],
+  maxAge: '7d',
+  setHeaders: (res, filePath) => {
+    if (filePath.endsWith('.html')) {
+      res.setHeader('Cache-Control', 'no-cache');
+    } else {
+      res.setHeader('Cache-Control', 'public, max-age=604800');
+    }
+  }
+}));
 
 // Explicit root & page fallback so reverse-proxied requests to "/" never fall through to "Cannot GET /"
 app.get('/', (_req, res) => {

@@ -10,13 +10,12 @@ Version         : 1.0
     
     "use strict";
 
-    // preloader (dismiss promptly on DOM ready so slow external resources never block clicks)
+    // preloader (dismiss immediately so slow external resources never block first paint)
     function hidePreloader() {
-        $(".preloader").fadeOut(200);
+        $(".preloader").hide();
     }
     $(hidePreloader);
     $(window).on('load', hidePreloader);
-    setTimeout(hidePreloader, 250);
 
 
     // navbar fixed top

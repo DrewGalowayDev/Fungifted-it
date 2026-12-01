@@ -31,6 +31,17 @@
   let reloadVirtualPageFn = null;
   let reloadCorporatePageFn = null;
   let reloadGiftFriendPageFn = null;
+  let initialProductsPromise = null;
+
+  function fetchInitialProducts() {
+    if (!initialProductsPromise) {
+      initialProductsPromise = apiFetch('/api/products?limit=60').catch(err => {
+        initialProductsPromise = null;
+        throw err;
+      });
+    }
+    return initialProductsPromise;
+  }
 
   function getSessionId() {
     let sid = localStorage.getItem(SID_KEY);
@@ -277,7 +288,7 @@
       <div class="product-item" data-product-id="${p.id}">
         <div class="product-img">
           ${buildBadgeHtml(p)}
-          <a href="shop-single.html?id=${p.id}"><img src="${esc(resolveImg(p.image_url))}" alt="${esc(p.title)}"></a>
+          <a href="shop-single.html?id=${p.id}"><img src="${esc(resolveImg(p.image_url))}" alt="${esc(p.title)}" loading="lazy" decoding="async"></a>
           <div class="product-action-wrap">
             <div class="product-action">
               <a href="#" class="js-quickview" data-id="${p.id}" data-bs-toggle="modal" data-bs-target="#quickview" data-tooltip="tooltip" title="Quick View"><i class="far fa-eye"></i></a>
@@ -311,7 +322,7 @@
         <div class="product-item" data-product-id="${p.id}">
           <div class="product-img">
             ${buildBadgeHtml(p)}
-            <a href="shop-single.html?id=${p.id}"><img src="${esc(resolveImg(p.image_url))}" alt="${esc(p.title)}"></a>
+            <a href="shop-single.html?id=${p.id}"><img src="${esc(resolveImg(p.image_url))}" alt="${esc(p.title)}" loading="lazy" decoding="async"></a>
             <div class="product-action-wrap">
               <div class="product-action">
                 <a href="#" class="js-quickview" data-id="${p.id}" data-bs-toggle="modal" data-bs-target="#quickview" data-tooltip="tooltip" title="Quick View"><i class="far fa-eye"></i></a>
@@ -432,9 +443,11 @@
     const $popularContent = $('#item-tabContent');
     if (!$slider1.length && !$popularContent.length) return;
 
+    let homeFirstRun = true;
     reloadHomeFn = async function () {
       try {
-        const data = await apiFetch('/api/products?limit=60');
+        const data = homeFirstRun ? await fetchInitialProducts() : await apiFetch('/api/products?limit=60');
+        homeFirstRun = false;
         const all = data.products || [];
         if (!all.length) return;
 
@@ -1085,7 +1098,7 @@
           <div class="product-item">
             <div class="product-img">
               ${buildBadgeHtml(p)}
-              <a href="shop-single.html?id=${p.id}"><img src="${esc(resolveImg(p.image_url))}" alt="${esc(p.title)}"></a>
+              <a href="shop-single.html?id=${p.id}"><img src="${esc(resolveImg(p.image_url))}" alt="${esc(p.title)}" loading="lazy" decoding="async"></a>
               <div class="product-action-wrap">
                 <div class="product-action">
                   <a href="#" class="js-quickview" data-id="${p.id}" data-bs-toggle="modal" data-bs-target="#quickview" title="Quick View"><i class="far fa-eye"></i></a>
@@ -2510,11 +2523,14 @@
 
     (async () => {
       try {
+        const prodPromise = $('.product-slider').length || $('#item-tabContent').length
+          ? fetchInitialProducts()
+          : apiFetch('/api/products?giftType=physical&limit=40');
         const [prodRes, vendRes] = await Promise.all([
-          apiFetch('/api/products?giftType=physical&limit=40'),
+          prodPromise,
           apiFetch('/api/vendors')
         ]);
-        cachedFriendPhysicalProducts = prodRes.products || [];
+        cachedFriendPhysicalProducts = (prodRes.products || []).filter(p => (p.gift_type || 'physical') === 'physical');
         cachedFriendPhysicalProducts.forEach(p => productCache.set(Number(p.id), p));
         $('#gf-physical-product').html(
           cachedFriendPhysicalProducts.map(p => `<option value="${p.id}">${esc(p.title)} (${money(p.price)})</option>`).join('')
