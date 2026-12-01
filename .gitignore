@@ -1,4 +1,12 @@
 node_modules/
+/node_modules/
+server/node_modules/
+.env
+.env.local
+.env.*.local
 server/.env
 server/data/
+screenshots/
 *.log
+.DS_Store
+Thumbs.db

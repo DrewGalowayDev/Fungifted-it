@@ -5,30 +5,47 @@ const { slugify } = require('../utils/format');
 let pool = null;
 
 async function initDatabase() {
-  const bootstrapConn = await mysql.createConnection({
+  const baseConfig = {
     host: env.db.host,
     port: env.db.port,
     user: env.db.user,
     password: env.db.password,
-    allowPublicKeyRetrieval: true
-  });
-
-  await bootstrapConn.query(
-    `CREATE DATABASE IF NOT EXISTS \`${env.db.database}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`
-  );
-  await bootstrapConn.end();
+    allowPublicKeyRetrieval: env.db.allowPublicKeyRetrieval,
+    ...(env.db.ssl ? { ssl: { rejectUnauthorized: false } } : {})
+  };
 
   pool = mysql.createPool({
-    host: env.db.host,
-    port: env.db.port,
-    user: env.db.user,
-    password: env.db.password,
+    ...baseConfig,
     database: env.db.database,
-    allowPublicKeyRetrieval: true,
     waitForConnections: true,
-    connectionLimit: 10,
-    queueLimit: 0
+    connectionLimit: Number(process.env.DB_POOL_LIMIT) || 10,
+    queueLimit: 0,
+    enableKeepAlive: true,
+    keepAliveInitialDelay: 10000
   });
+
+  try {
+    await pool.query('SELECT 1');
+  } catch (err) {
+    if (err.code !== 'ER_BAD_DB_ERROR') throw err;
+    await pool.end().catch(() => { });
+    const bootstrapConn = await mysql.createConnection(baseConfig);
+    await bootstrapConn.query(
+      `CREATE DATABASE IF NOT EXISTS \`${env.db.database}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`
+    );
+    await bootstrapConn.end();
+
+    pool = mysql.createPool({
+      ...baseConfig,
+      database: env.db.database,
+      waitForConnections: true,
+      connectionLimit: Number(process.env.DB_POOL_LIMIT) || 10,
+      queueLimit: 0,
+      enableKeepAlive: true,
+      keepAliveInitialDelay: 10000
+    });
+    await pool.query('SELECT 1');
+  }
 
   await createTables();
   await ensureColumnMigrations();

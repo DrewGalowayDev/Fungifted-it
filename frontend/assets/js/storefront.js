@@ -8,7 +8,8 @@
 
   const SID_KEY = 'gifoy_sid_v1';
   const CURRENCY_KEY = 'gifoy_currency_v1';
-  const API_BASE = (window.location.port === '3000') ? '' : 'http://localhost:3000';
+  const isSeparateDevPort = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') && window.location.port && window.location.port !== '3000';
+  const API_BASE = (window.location.protocol === 'file:' || isSeparateDevPort) ? 'http://localhost:3000' : '';
   const CURRENCIES = {
     KSH: { code: 'KSH', label: 'KSh', prefix: 'KSh ', rate: 1, decimals: 0 },
     USD: { code: 'USD', label: 'USD', prefix: '$', rate: 0.00775, decimals: 2 },

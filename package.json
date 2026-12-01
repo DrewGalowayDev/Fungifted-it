@@ -1,0 +1,23 @@
+{
+  "name": "furahabox",
+  "version": "1.0.0",
+  "private": true,
+  "description": "FurahaBox Kenya - Node.js + MySQL E-Commerce, Virtual Vouchers & Paystack Platform",
+  "main": "server.js",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "build": "echo \"No build step required for FurahaBox static frontend + Node API\"",
+    "install-server": "npm --prefix server install",
+    "check": "node --check server.js && node --check server/src/server.js && node --check server/src/app.js && node --check server/src/config/database.js && node --check server/src/services/paystackService.js && node --check frontend/assets/js/storefront.js && node --check frontend/assets/js/admin.js"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "multer": "^2.0.0",
+    "mysql2": "^3.14.0"
+  }
+}

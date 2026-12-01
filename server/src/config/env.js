@@ -1,25 +1,61 @@
 const path = require('path');
+const fs = require('fs');
 const crypto = require('crypto');
 const dotenv = require('dotenv');
-
-dotenv.config({ path: path.resolve(__dirname, '../../.env') });
 
 const SERVER_ROOT = path.resolve(__dirname, '../..');
 const PROJECT_ROOT = path.resolve(SERVER_ROOT, '..');
 
+function resolveExistingDir(candidates, requiredFile = null) {
+  for (const dir of candidates) {
+    if (!fs.existsSync(dir)) continue;
+    if (!requiredFile || fs.existsSync(path.join(dir, requiredFile))) {
+      return dir;
+    }
+  }
+  return candidates[0];
+}
+
+const resolvedFrontendDir = resolveExistingDir([
+  path.join(PROJECT_ROOT, 'frontend'),
+  path.resolve(process.cwd(), 'frontend'),
+  path.resolve(process.cwd(), '../frontend'),
+  path.join(SERVER_ROOT, 'frontend'),
+  path.join(PROJECT_ROOT, 'public')
+], 'index.html');
+
+const resolvedUploadsDir = resolveExistingDir([
+  path.join(SERVER_ROOT, 'uploads'),
+  path.resolve(process.cwd(), 'server', 'uploads'),
+  path.resolve(process.cwd(), 'uploads')
+]);
+
+// Load server/.env first, then project root .env as fallback; hPanel / host env vars always win
+dotenv.config({ path: path.join(SERVER_ROOT, '.env') });
+dotenv.config({ path: path.join(PROJECT_ROOT, '.env') });
+
+const nodeEnv = process.env.NODE_ENV || 'development';
+const adminUser = process.env.ADMIN_USER || 'admin';
+const adminPass = process.env.ADMIN_PASS || (nodeEnv === 'production' ? '' : 'gifoy2026');
+
 const env = {
   port: Number(process.env.PORT) || 3000,
-  nodeEnv: process.env.NODE_ENV || 'development',
+  host: process.env.HOST || '0.0.0.0',
+  nodeEnv,
   db: {
-    host: process.env.DB_HOST || '127.0.0.1',
-    port: Number(process.env.DB_PORT) || 3306,
-    user: process.env.DB_USER || 'root',
-    password: process.env.DB_PASSWORD !== undefined ? process.env.DB_PASSWORD : 'Hackifyoucan254',
-    database: process.env.DB_NAME || 'fungift'
+    host: process.env.DB_HOST || process.env.MYSQL_HOST || '127.0.0.1',
+    port: Number(process.env.DB_PORT || process.env.MYSQL_PORT) || 3306,
+    user: process.env.DB_USER || process.env.MYSQL_USER || 'root',
+    password: process.env.DB_PASSWORD !== undefined
+      ? process.env.DB_PASSWORD
+      : (process.env.MYSQL_PASSWORD !== undefined ? process.env.MYSQL_PASSWORD : ''),
+    database: process.env.DB_NAME || process.env.MYSQL_DATABASE || 'fungift',
+    ssl: String(process.env.DB_SSL || '').toLowerCase() === 'true',
+    allowPublicKeyRetrieval: String(process.env.DB_ALLOW_PUBLIC_KEY_RETRIEVAL || 'true').toLowerCase() !== 'false'
   },
   admin: {
-    username: process.env.ADMIN_USER || 'admin',
-    password: process.env.ADMIN_PASS || 'gifoy2026'
+    username: adminUser,
+    password: adminPass
   },
   sessionSecret: process.env.SESSION_SECRET || crypto
     .createHash('sha256')
@@ -35,9 +71,9 @@ const env = {
   paths: {
     serverRoot: SERVER_ROOT,
     projectRoot: PROJECT_ROOT,
-    frontendDir: path.join(PROJECT_ROOT, 'frontend'),
-    uploadsDir: path.join(SERVER_ROOT, 'uploads'),
-    productUploadsDir: path.join(SERVER_ROOT, 'uploads', 'products')
+    frontendDir: resolvedFrontendDir,
+    uploadsDir: resolvedUploadsDir,
+    productUploadsDir: path.join(resolvedUploadsDir, 'products')
   }
 };
 

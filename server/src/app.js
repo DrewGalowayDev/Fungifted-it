@@ -1,9 +1,14 @@
+const path = require('path');
+const fs = require('fs');
 const express = require('express');
 const env = require('./config/env');
 const apiRoutes = require('./routes');
 const { errorHandler } = require('./middleware/errorHandler');
 
 const app = express();
+
+// Trust Hostinger / reverse-proxy headers (X-Forwarded-Proto, X-Forwarded-For)
+app.set('trust proxy', 1);
 
 // Allow cross-origin requests if opened from an external preview port, while serving frontend directly on PORT
 app.use((req, res, next) => {
@@ -15,7 +20,7 @@ app.use((req, res, next) => {
     res.setHeader('Access-Control-Allow-Origin', '*');
   }
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Session-Id');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Session-Id, x-paystack-signature');
   if (req.method === 'OPTIONS') return res.sendStatus(204);
   next();
 });
@@ -35,7 +40,36 @@ app.use('/api', apiRoutes);
 app.use('/uploads', express.static(env.paths.uploadsDir, { maxAge: '1d' }));
 
 // Retained HTML & Bootstrap Frontend served on the same port
-app.use(express.static(env.paths.frontendDir, { index: 'index.html' }));
+app.use(express.static(env.paths.frontendDir, { index: 'index.html', extensions: ['html'] }));
+
+// Explicit root & page fallback so reverse-proxied requests to "/" never fall through to "Cannot GET /"
+app.get('/', (_req, res) => {
+  const indexFile = path.join(env.paths.frontendDir, 'index.html');
+  if (fs.existsSync(indexFile)) {
+    return res.sendFile(indexFile);
+  }
+  return res.status(500).send(
+    `Frontend files not found at "${env.paths.frontendDir}". In Hostinger, set Application Root Directory to "/" (not "/server").`
+  );
+});
+
+app.get('*', (req, res, next) => {
+  if (req.path.startsWith('/api') || req.path.startsWith('/uploads')) {
+    return next();
+  }
+  const cleanRel = req.path.replace(/^\/+/, '').replace(/\/+$/, '');
+  const baseDir = path.resolve(env.paths.frontendDir);
+  const htmlCandidate = cleanRel
+    ? path.resolve(baseDir, cleanRel.endsWith('.html') ? cleanRel : `${cleanRel}.html`)
+    : path.resolve(baseDir, 'index.html');
+  if (!htmlCandidate.startsWith(baseDir + path.sep) && htmlCandidate !== path.join(baseDir, 'index.html')) {
+    return next();
+  }
+  if (fs.existsSync(htmlCandidate) && fs.statSync(htmlCandidate).isFile()) {
+    return res.sendFile(htmlCandidate);
+  }
+  return next();
+});
 
 // Global Error Handler
 app.use(errorHandler);

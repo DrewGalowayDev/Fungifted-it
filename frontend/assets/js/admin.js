@@ -7,7 +7,8 @@
   'use strict';
 
   const TOKEN_KEY = 'gifoy_admin_jwt';
-  const API_BASE = (window.location.port === '3000') ? '' : 'http://localhost:3000';
+  const isSeparateDevPort = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') && window.location.port && window.location.port !== '3000';
+  const API_BASE = (window.location.protocol === 'file:' || isSeparateDevPort) ? 'http://localhost:3000' : '';
   let allProducts = [];
 
   function getToken() { return localStorage.getItem(TOKEN_KEY) || ''; }
