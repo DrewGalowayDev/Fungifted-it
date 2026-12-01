@@ -37,9 +37,11 @@ dotenv.config({ path: path.join(PROJECT_ROOT, '.env') });
 const nodeEnv = process.env.NODE_ENV || 'development';
 const adminUser = process.env.ADMIN_USER || 'admin';
 const adminPass = process.env.ADMIN_PASS || (nodeEnv === 'production' ? '' : 'gifoy2026');
+const rawPort = process.env.PORT ? String(process.env.PORT).trim() : '';
+const resolvedPort = rawPort && Number.isNaN(Number(rawPort)) ? rawPort : (Number(rawPort) || 3000);
 
 const env = {
-  port: Number(process.env.PORT) || 3000,
+  port: resolvedPort,
   host: process.env.HOST || '0.0.0.0',
   nodeEnv,
   db: {

@@ -1,1 +1,1 @@
-require('./server/src/server');
+module.exports = require('./server/src/server');

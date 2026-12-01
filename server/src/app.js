@@ -33,6 +33,17 @@ app.use(express.json({
 }));
 app.use(express.urlencoded({ extended: true }));
 
+// Ensure DB pool/schema initialization finishes before handling API endpoints
+app.use('/api', async (_req, _res, next) => {
+  try {
+    const dbReady = app.get('dbReadyPromise');
+    if (dbReady) await dbReady;
+    next();
+  } catch (err) {
+    next(err);
+  }
+});
+
 // API Routes
 app.use('/api', apiRoutes);
 
