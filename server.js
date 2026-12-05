@@ -31,6 +31,7 @@ console.log('[boot] FurahaBox starting', JSON.stringify({
   port: env.port,
   rawPortEnv: process.env.PORT || null,
   host: env.host,
+  lsnode: Boolean(process.env.LSNODE_ROOT || process.env.LSNODE_STARTUP_FILE),
   appUrl: env.appUrl,
   expressVersion: express ? 'loaded' : 'missing',
   db: {
@@ -81,14 +82,14 @@ app.set('getDbInitError', () => dbInitError);
 function onListen() {
   const target = typeof env.port === 'string'
     ? env.port
-    : `http://${env.host}:${env.port}`;
+    : `http://${env.host || 'localhost'}:${env.port}`;
   console.log(`FurahaBox server running at ${target} (serving frontend + API, MySQL: ${env.db.database})`);
 }
 
-// Listen synchronously so Hostinger / LiteSpeed / Passenger health probes succeed immediately
-const httpServer = typeof env.port === 'string'
-  ? app.listen(env.port, onListen)
-  : app.listen(env.port, env.host, onListen);
+// Call app.listen(port, cb) without forcing '0.0.0.0' so LiteSpeed lsnode / Passenger fd:0 hooks work properly
+const httpServer = (typeof env.port !== 'string' && env.host)
+  ? app.listen(env.port, env.host, onListen)
+  : app.listen(env.port, onListen);
 
 httpServer.on('error', (err) => {
   console.error('[boot] HTTP server listen error:', {

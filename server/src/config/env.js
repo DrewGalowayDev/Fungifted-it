@@ -42,7 +42,7 @@ const resolvedPort = rawPort && Number.isNaN(Number(rawPort)) ? rawPort : (Numbe
 
 const env = {
   port: resolvedPort,
-  host: process.env.HOST || '0.0.0.0',
+  host: process.env.HOST ? String(process.env.HOST).trim() : null,
   nodeEnv,
   appUrl: String(process.env.APP_URL || 'https://app.furahabox.com').trim().replace(/\/+$/, ''),
   db: {
