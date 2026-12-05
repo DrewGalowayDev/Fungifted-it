@@ -65,7 +65,11 @@ async function initializeTransaction(sessionId, payload = {}) {
   let amount = 0;
   let order = null;
   let voucher = null;
-  let callbackUrl = payload.callbackUrl ? String(payload.callbackUrl).trim() : '';
+  const baseAppUrl = String(env.appUrl || 'https://app.furahabox.com').replace(/\/+$/, '');
+  const defaultCallback = type === 'voucher'
+    ? `${baseAppUrl}/virtual-gifts.html`
+    : `${baseAppUrl}/shop-checkout-complete.html`;
+  const callbackUrl = payload.callbackUrl ? String(payload.callbackUrl).trim() : defaultCallback;
 
   if (type === 'voucher') {
     const vInput = payload.voucher || payload;

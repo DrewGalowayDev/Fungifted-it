@@ -40,15 +40,15 @@ Add these variables in **Hostinger hPanel -> Environment Variables** (or create 
 | `PAYSTACK_CURRENCY` | `KES` |
 
 ## 4. Configure Paystack Production URLs
-Once `https://furahabox.com` is live:
+Once `https://app.furahabox.com` is live:
 1. Log in to **Paystack Dashboard -> Settings -> API Keys & Webhooks**.
 2. Set **Live Webhook URL** to:
-   `https://furahabox.com/api/payments/paystack/webhook`
+   `https://app.furahabox.com/api/payments/paystack/webhook`
 3. Set **Live Callback URL** to:
-   `https://furahabox.com/shop-checkout-complete.html`
+   `https://app.furahabox.com/shop-checkout-complete.html`
 4. Verify your gateway after deploy by visiting:
-   - `https://furahabox.com/api/health`
-   - `https://furahabox.com/api/payments/config` (should show `"configured": true, "currency": "KES"`)
+   - `https://app.furahabox.com/api/health`
+   - `https://app.furahabox.com/api/payments/config` (should show `"configured": true, "currency": "KES"`)
 
 ## 5. VPS / PM2 Deployment (Optional Alternative)
 If hosting on a Hostinger VPS instead of shared Node.js Web App hosting:
@@ -61,4 +61,4 @@ npm install --omit=dev
 npx pm2 start ecosystem.config.js
 npx pm2 save
 ```
-Point your Nginx or LiteSpeed reverse proxy for `furahabox.com` to `http://127.0.0.1:3000` (with SSE/buffering disabled for `/api/events` if using Nginx: `proxy_buffering off;`).
+Point your Nginx or LiteSpeed reverse proxy for `app.furahabox.com` to `http://127.0.0.1:3000` (with SSE/buffering disabled for `/api/events` if using Nginx: `proxy_buffering off;`).

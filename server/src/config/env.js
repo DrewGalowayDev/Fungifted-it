@@ -44,6 +44,7 @@ const env = {
   port: resolvedPort,
   host: process.env.HOST || '0.0.0.0',
   nodeEnv,
+  appUrl: String(process.env.APP_URL || 'https://app.furahabox.com').trim().replace(/\/+$/, ''),
   db: {
     host: process.env.DB_HOST || process.env.MYSQL_HOST || '127.0.0.1',
     port: Number(process.env.DB_PORT || process.env.MYSQL_PORT) || 3306,
