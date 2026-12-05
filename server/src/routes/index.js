@@ -1,3 +1,5 @@
+const fs = require('fs');
+const path = require('path');
 const express = require('express');
 const env = require('../config/env');
 const { getPool } = require('../config/database');
@@ -18,13 +20,21 @@ const paymentRoutes = require('./paymentRoutes');
 
 const router = express.Router();
 
-router.get('/health', asyncHandler(async (_req, res) => {
+router.get('/health', asyncHandler(async (req, res) => {
   const [rows] = await getPool().query('SELECT COUNT(*) AS cnt FROM products');
   res.json({
     status: 'ok',
     database: env.db.database,
     products: rows[0].cnt,
-    clients: getClientCount()
+    clients: getClientCount(),
+    uptimeSeconds: Math.round(process.uptime()),
+    nodeVersion: process.version,
+    appUrl: env.appUrl,
+    hostSeen: req.get('host') || null,
+    frontendExists: fs.existsSync(path.join(env.paths.frontendDir, 'index.html')),
+    uploadsExists: fs.existsSync(env.paths.uploadsDir),
+    paystackConfigured: Boolean(env.paystack?.publicKey && env.paystack?.secretKey),
+    paystackCurrency: env.paystack?.currency || 'KES'
   });
 }));
 

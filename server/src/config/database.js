@@ -24,10 +24,15 @@ async function initDatabase() {
     keepAliveInitialDelay: 10000
   });
 
+  console.log(`[db] Connecting pool to ${env.db.host}:${env.db.port}/${env.db.database} (ssl=${env.db.ssl})`);
+
   try {
     await pool.query('SELECT 1');
+    console.log('[db] Initial connection test OK');
   } catch (err) {
+    console.warn(`[db] Initial query failed (${err.code || err.message})`);
     if (err.code !== 'ER_BAD_DB_ERROR') throw err;
+    console.log(`[db] Attempting CREATE DATABASE IF NOT EXISTS ${env.db.database}`);
     await pool.end().catch(() => { });
     const bootstrapConn = await mysql.createConnection(baseConfig);
     await bootstrapConn.query(
@@ -45,6 +50,7 @@ async function initDatabase() {
       keepAliveInitialDelay: 10000
     });
     await pool.query('SELECT 1');
+    console.log('[db] Bootstrap database created and pool connected');
   }
 
   await createTables();
@@ -58,6 +64,10 @@ async function initDatabase() {
   await seedReviewsIfEmpty();
   await seedVouchersIfEmpty();
   await seedCorporateIfEmpty();
+  const [[counts]] = await pool.query(
+    'SELECT (SELECT COUNT(*) FROM products) AS products, (SELECT COUNT(*) FROM vendors) AS vendors, (SELECT COUNT(*) FROM virtual_vouchers) AS vouchers, (SELECT COUNT(*) FROM orders) AS orders'
+  );
+  console.log('[db] Schema & seed ready:', JSON.stringify(counts));
   return pool;
 }
 

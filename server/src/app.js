@@ -10,6 +10,19 @@ const app = express();
 // Trust Hostinger / reverse-proxy headers (X-Forwarded-Proto, X-Forwarded-For)
 app.set('trust proxy', 1);
 
+// HTTP access, latency & failure debug logger
+app.use((req, res, next) => {
+  const start = Date.now();
+  res.on('finish', () => {
+    const ms = Date.now() - start;
+    const isAsset = req.path.startsWith('/assets/') || req.path.startsWith('/uploads/');
+    if (!isAsset || res.statusCode >= 400 || ms > 1000) {
+      console.log(`[http] ${req.method} ${req.originalUrl} -> ${res.statusCode} (${ms}ms) host=${req.get('host') || '-'} proto=${req.protocol}`);
+    }
+  });
+  next();
+});
+
 // Allow cross-origin requests if opened from an external preview port, while serving frontend directly on PORT
 app.use((req, res, next) => {
   const origin = req.headers.origin;
