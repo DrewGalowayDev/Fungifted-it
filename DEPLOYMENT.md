@@ -12,11 +12,11 @@ This repository is ready for **Hostinger Node.js Web App** or **Hostinger Cloud/
 1. In **Hostinger hPanel -> Websites -> Add Website -> Node.js Web App** (or connect Git under **Advanced -> Git**).
 2. Connect your GitHub repository: `DrewGalowayDev/Fungifted-it`, branch `main`.
 3. Use these build/start settings:
-   - **Node.js Version**: `20 LTS` or `22 LTS` (minimum `>= 18.0.0`)
-   - **Root Directory**: `/`
-   - **Build Command**: `npm run build` (or leave blank — no frontend bundler required)
-   - **Install Command**: `npm install --omit=dev`
-   - **Start Command / Entry File**: `npm start` (runs `node server.js` -> `server/src/server.js`)
+   - **Framework preset**: `Express` (or select `Other` if Hostinger's preset validator warns on custom directories)
+   - **Node version**: `20.x` recommended (`>= 18.0.0` supported)
+   - **Root directory**: `./`
+   - **Package manager**: `npm`
+   - **Entry file**: `server.js` (also starts cleanly via `npm start`)
 
 ## 3. Configure Environment Variables in Hostinger
 Do **not** commit `.env` or `server/.env` to GitHub (both are listed in `.gitignore`).

@@ -12,7 +12,6 @@
     "dev": "node --watch server.js",
     "postinstall": "node scripts/sync-frontend.js",
     "build": "node scripts/sync-frontend.js",
-    "install-server": "npm --prefix server install",
     "check": "node --check server.js && node --check scripts/sync-frontend.js && node --check server/src/server.js && node --check server/src/app.js && node --check server/src/config/database.js && node --check server/src/services/paystackService.js && node --check frontend/assets/js/storefront.js && node --check frontend/assets/js/admin.js"
   },
   "dependencies": {
